@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="{{언어}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,10 +29,10 @@
 <header>
   <div class="bar">
     <h1>{{제목}}</h1>
-    <button type="button" data-copy="title">제목 복사</button>
-    <button type="button" data-copy="html" class="main">본문 전체 복사</button>
-    <button type="button" data-copy="code">HTML 코드 복사</button>
-    <button type="button" data-copy="text">글자만 복사</button>
+    <button type="button" data-copy="title" data-en="Copy title">제목 복사</button>
+    <button type="button" data-copy="html" data-en="Copy post" class="main">본문 전체 복사</button>
+    <button type="button" data-copy="code" data-en="Copy HTML">HTML 코드 복사</button>
+    <button type="button" data-copy="text" data-en="Copy plain text">글자만 복사</button>
     <p id="done" role="status"></p>
   </div>
 </header>
@@ -43,12 +43,21 @@
 <script>
   const data = JSON.parse(document.getElementById('payload').textContent);
   const done = document.getElementById('done');
-  const messages = {
+  const korean = document.documentElement.lang === 'ko';
+  const messages = korean ? {
     title: '제목을 복사했습니다. 게시판 제목 칸에 붙여넣으세요.',
     html: '본문을 복사했습니다. 게시판 글쓰기 칸에 붙여넣고, [그림 1] 바로 윗줄부터 차례로 그림을 올리세요.',
     code: 'HTML 코드를 복사했습니다. 글쓰기 칸의 HTML 모드에 붙여넣으세요.',
-    text: '서식 없이 글자만 복사했습니다.'
+    text: '서식 없이 글자만 복사했습니다.',
+    fail: '복사하지 못했습니다. 크롬이나 엣지에서 열어 다시 눌러 주세요.'
+  } : {
+    title: 'Title copied. Paste it into the title field.',
+    html: 'Post copied. Paste it into the editor, then add each image on the line above its caption, starting with [Image 1].',
+    code: 'HTML copied. Paste it into the editor in HTML mode.',
+    text: 'Plain text copied.',
+    fail: 'Could not copy. Open this page in Chrome or Edge and try again.'
   };
+  if (!korean) document.querySelectorAll('[data-en]').forEach((button) => { button.textContent = button.dataset.en; });
 
   // 파일을 더블클릭해 연 페이지에서도 동작하도록 copy 이벤트에 직접 내용을 넣습니다.
   function copy(plain, rich) {
@@ -67,7 +76,7 @@
     button.addEventListener('click', () => {
       const kind = button.dataset.copy;
       const ok = kind === 'html' ? copy(data.text, data.html) : copy(kind === 'code' ? data.html : data[kind]);
-      done.textContent = ok ? messages[kind] : '복사하지 못했습니다. 크롬이나 엣지에서 열어 다시 눌러 주세요.';
+      done.textContent = ok ? messages[kind] : messages.fail;
     });
   });
 </script>

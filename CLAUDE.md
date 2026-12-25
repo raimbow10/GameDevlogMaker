@@ -8,9 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 개발일지를 만들 때는 `/devlog` 스킬(`.claude/skills/devlog/SKILL.md`)의 순서를 따릅니다.
 
-## 응답 언어
+## 응답
 
-사용자에게 보이는 글은 진행 설명, 도구 설명, 질문까지 모두 한국어로 씁니다.
+사용자 설정: @setting.md
+
+- 사용자에게 보이는 글은 진행 설명, 도구 설명, 질문까지 모두 설정의 `언어`로 씁니다. 설정이 없으면 한국어로 씁니다.
+- **글자 수를 최대한 줄입니다.** 결과, 사용자가 할 일, 꼭 알아야 할 것(바꾼 값, 실패, 확인하지 못한 것)만 적고, 배경 설명은 물어볼 때 합니다.
 
 ## 꼭 지킬 것
 
@@ -41,8 +44,8 @@ python scripts/devlog.py check posts/글폴더     # 문제가 있으면 종료 
 python scripts/devlog.py record 2026-01-20 --scenario games/첫번째게임/2026-01-20.cs --out posts/글폴더/raw   # DevlogRecorder.cs나 촬영 과정을 고친 뒤
 ```
 
-- 모든 명령은 `config.json`이 있어야 돌아갑니다. `build`와 `check`도 마찬가지입니다.
-- `config.json`에 게임이 여럿이면 `python scripts/devlog.py --game 첫번째게임 pick ...`처럼 **명령보다 앞에** 게임을 적습니다. `sheet`, `gif`, `photo`, `build`에는 필요 없습니다.
+- 모든 명령은 `setting.md`가 있어야 돌아갑니다. `build`와 `check`도 마찬가지입니다.
+- `setting.md`에 게임이 여럿이면 `python scripts/devlog.py --game 첫번째게임 pick ...`처럼 **명령보다 앞에** 게임을 적습니다. `sheet`, `gif`, `photo`, `build`에는 필요 없습니다.
 - `record`는 먼저 `extract`한 시점에만 됩니다. 같은 `--out`에 다시 찍으면 이름이 같은 영상과 사진을 덮어쓰므로, 시험할 때는 다른 폴더를 씁니다.
 
 ## 구조
@@ -68,11 +71,11 @@ python scripts/devlog.py record 2026-01-20 --scenario games/첫번째게임/2026
 | `.claude/skills/devlog/` | AI가 따르는 작업 순서와 촬영·글쓰기 안내 |
 | `scripts/devlog.py` | 시점 고르기, 꺼내기, 촬영, GIF, 글 만들기, 검사 |
 | `scripts/post_html.py` | `post.md`를 `post.html`로 바꾸기, 올리기 전 검사 규칙 |
-| `config.json` | 게임 프로젝트 경로 목록 `projects`(하나면 `project`도 됨). 나머지(`unity_root`, `ffmpeg`, `work_dir`)는 자동으로 정해지고, 적으면 그 값을 씀 (git에 올리지 않음) |
-| `README.md` | 사람이 보는 시작 안내 |
+| `setting.md` | 사용자 설정. `언어`와 `게임 폴더`를 적음. `Unity`, `ffmpeg`, `작업 폴더`는 비워 두면 자동이고, 적으면 그 값을 씀. 이름은 영어로 적어도 됨. 틀은 `setting.example.md` (git에 올리지 않음) |
+| `README.md`, `README.en.md` | 사람이 보는 시작 안내(한국어, 영어). 한쪽을 고치면 다른 쪽도 맞춤 |
 | `AGENTS.md`, `GEMINI.md` | 다른 AI가 이 파일과 `/devlog` 안내서를 읽게 하는 안내. 규칙은 여기에만 적고 두 파일에는 옮겨 적지 않음 |
 | `unity/DevlogRecorder.cs` | 옛 버전 복사본에 넣는 촬영 도구 |
-| `templates/post.html` | 복사 버튼이 달린 결과 페이지 틀 |
+| `templates/post.html` | 복사 버튼이 달린 결과 페이지 틀. 언어가 한국어가 아니면 영어 문구가 나옴 |
 | `games/<게임>.md` | `<게임>`은 프로젝트 폴더 이름의 소문자. 그 게임의 시기별 내용과 자동 플레이 요령. `games/`는 통째로 git에 올리지 않음. 새로 만들 때의 틀은 `/devlog` 안내서의 `references/game-notes.md` |
 | `games/<게임>.local.md` | 따로 나눠 둔 메모. 있으면 `<게임>.md`와 함께 읽음 |
 | `games/<게임>.json` | 복사본에만 적용하는 수정(외부 전송 끄기 등) |

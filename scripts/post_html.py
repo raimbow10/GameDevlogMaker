@@ -3,7 +3,7 @@
 
 post.md 형식
   ---
-  제목: 게시판 제목 칸에 들어갈 글
+  제목: 게시판 제목 칸에 들어갈 글 (title: 로 적어도 됩니다)
   ---
   > 첫머리 요약 (조금 크게)
   ## 소제목
@@ -31,7 +31,7 @@ def parse(path):
     m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
     if not m:
         raise SystemExit(f"오류: {path} 맨 위에 '---'로 감싼 제목이 없습니다.")
-    title = re.search(r"^제목:\s*(.+)$", m[1], re.M)
+    title = re.search(r"^(?:제목|title):\s*(.+)$", m[1], re.M | re.I)
     if not title:
         raise SystemExit("오류: 맨 위 칸에 '제목:'이 없습니다.")
     blocks, number = [], 0
@@ -89,11 +89,16 @@ def para(content, size, bold=False, color=None):
 BLANK = '<p align="center" style="text-align: center;"><br></p>'
 
 
-def caption(b):
-    return f"[그림 {b['n']}] {b['text']}"
+def is_korean(language):
+    """setting.md의 언어. 비어 있으면 한국어입니다. 한국어가 아니면 도구가 넣는 글자는 모두 영어로 나옵니다."""
+    return not language or bool(re.match(r"한국|한글|ko", language, re.I))
 
 
-def render(blocks, preview):
+def caption(b, korean):
+    return f"[{'그림' if korean else 'Image'} {b['n']}] {b['text']}"
+
+
+def render(blocks, korean, preview):
     out = []
     for i, b in enumerate(blocks):
         if i:
@@ -108,23 +113,25 @@ def render(blocks, preview):
         elif kind == "image":
             # 복사되는 글에는 그림 대신 빈 줄이 들어갑니다. 게시판에서 그 줄을 누르고 그림을 올리면 설명글 바로 위에 들어갑니다.
             name = html.escape(b["file"])
-            out.append(f'<figure><img src="{name}" alt="{html.escape(b["text"])}"><figcaption>올릴 파일 {name}</figcaption></figure>' if preview else BLANK)
-            out.append(para(inline(caption(b)), SIZE["caption"], color="#888888"))
+            out.append(f'<figure><img src="{name}" alt="{html.escape(b["text"])}"><figcaption>{"올릴 파일" if korean else "Upload"} {name}</figcaption></figure>' if preview else BLANK)
+            out.append(para(inline(caption(b, korean)), SIZE["caption"], color="#888888"))
         else:
             out.append(para(inline(b["text"]), SIZE["body"]))
     return "\n".join(out)
 
 
-def render_plain(blocks):
-    return "\n\n".join("\n" + caption(b) if b["type"] == "image" else plain(b["text"]) for b in blocks)
+def render_plain(blocks, korean=True):
+    return "\n\n".join("\n" + caption(b, korean) if b["type"] == "image" else plain(b["text"]) for b in blocks)
 
 
-def build(folder):
+def build(folder, language=None):
+    korean = is_korean(language)
     title, blocks = parse(folder / "post.md")
-    payload = {"title": title, "html": render(blocks, preview=False), "text": render_plain(blocks)}
+    payload = {"title": title, "html": render(blocks, korean, preview=False), "text": render_plain(blocks, korean)}
     page = (ROOT / "templates" / "post.html").read_text(encoding="utf-8")
+    page = page.replace("{{언어}}", "ko" if korean else "en")
     page = page.replace("{{제목}}", html.escape(title))
-    page = page.replace("{{본문}}", render(blocks, preview=True))
+    page = page.replace("{{본문}}", render(blocks, korean, preview=True))
     page = page.replace("{{복사할내용}}", json.dumps(payload, ensure_ascii=False).replace("</", "<\\/"))
     out = folder / "post.html"
     out.write_text(page, encoding="utf-8")

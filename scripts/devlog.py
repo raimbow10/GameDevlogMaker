@@ -16,7 +16,7 @@
   python scripts/devlog.py check posts/글폴더        올리기 전 검사
   python scripts/devlog.py clean 1a2b3c4d           꺼낸 옛 버전 지우기
 
-config.json에 게임이 여럿이면 명령 앞에 게임 이름(프로젝트 폴더 이름)을 붙입니다.
+setting.md에 게임이 여럿이면 명령 앞에 게임 이름(프로젝트 폴더 이름)을 붙입니다.
   python scripts/devlog.py --game 첫번째게임 pick 2026-01-20
 """
 import argparse
@@ -48,39 +48,61 @@ def fail(msg):
 
 # ---------------------------------------------------------------- 설정
 
-def choose_project(cfg, game):
-    """config.json에 적힌 게임 가운데 하나를 고릅니다. 이름은 프로젝트 폴더 이름이고 대소문자는 구분하지 않습니다."""
-    paths = cfg.get("projects") or [cfg.get("project")]
-    if not isinstance(paths, list) or not all(isinstance(p, str) and p.strip() for p in paths):
-        fail("config.json의 projects에 게임 프로젝트 경로를 적어 주세요. config.example.json을 참고하세요.")
-    # game은 게임이 하나일 때만 폴더 이름 대신 쓸 수 있습니다.
-    names = [(cfg.get("game") if len(paths) == 1 else None) or Path(p).name.lower() for p in paths]
+# setting.md에 적는 이름. 이 낱말이 들어 있으면 그 설정으로 보고, 여럿이면 앞의 것을 씁니다.
+SETTING_NAMES = [("언어", "language"), ("language", "language"), ("게임", "projects"), ("game", "projects"),
+                 ("unity", "unity_root"), ("ffmpeg", "ffmpeg"), ("작업", "work_dir"), ("work", "work_dir")]
+
+
+def read_setting():
+    """setting.md를 읽습니다. '이름: 값'으로 한 줄에 적거나, 이름 아래에 '- 값'을 여러 줄 적습니다. '>'로 시작하는 줄은 설명입니다."""
+    path = ROOT / "setting.md"
+    if not path.is_file():
+        fail("setting.md가 없습니다. setting.example.md를 setting.md로 복사하고 게임 폴더를 적어 주세요.")
+    cfg, key = {"projects": []}, None
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if line.startswith(">"):
+            continue
+        # 앞의 '- '를 빠뜨리고 경로만 적어도 목록으로 봅니다.
+        item = re.fullmatch(r"[-*]\s*([^-*\s].*)|([\"'`]?[A-Za-z]:[\\/].*)", line)
+        if item:
+            value = item[1] or item[2]
+        else:
+            name, *rest = re.split(r"[:：]", line, maxsplit=1)
+            if not rest and not line.startswith("#"):
+                continue
+            key = next((k for word, k in SETTING_NAMES if word in name.lower()), None)
+            value = rest[0] if rest else ""
+        # 탐색기에서 복사한 경로는 따옴표가 붙고 \로 나뉘어 있습니다.
+        value = value.strip().strip("\"'`").replace("\\", "/")
+        if value and key == "projects":
+            cfg["projects"].append(value)
+        elif value and key:
+            cfg[key] = value
+    return cfg
+
+
+def choose_project(paths, game):
+    """setting.md에 적힌 게임 가운데 하나를 고릅니다. 이름은 프로젝트 폴더 이름이고 대소문자는 구분하지 않습니다."""
+    if not paths:
+        fail("setting.md의 '게임 폴더' 아래에 경로를 적어 주세요. 예: - D:/경로/첫번째게임")
+    names = [Path(p).name.lower() for p in paths]
     if len(set(names)) < len(names):
-        fail("config.json에 폴더 이름이 같은 게임이 있어 구분할 수 없습니다: " + ", ".join(names))
+        fail("setting.md에 폴더 이름이 같은 게임이 있어 구분할 수 없습니다: " + ", ".join(names))
     if game is None and len(names) > 1:
         fail(f"게임이 여럿입니다. 명령 앞에 --game을 붙여 주세요: {', '.join(names)}")
-    if game is not None and game.lower() not in [n.lower() for n in names]:
-        fail(f"config.json에 없는 게임입니다: {game}. 적혀 있는 게임: {', '.join(names)}")
-    i = 0 if game is None else [n.lower() for n in names].index(game.lower())
+    if game is not None and game.lower() not in names:
+        fail(f"setting.md에 없는 게임입니다: {game}. 적혀 있는 게임: {', '.join(names)}")
+    i = 0 if game is None else names.index(game.lower())
     if not (Path(paths[i]) / ".git").exists():
-        fail(f"config.json에 적은 경로가 git 저장소가 아닙니다: {paths[i]}")
+        fail(f"setting.md에 적은 경로가 git 저장소가 아닙니다: {paths[i]}")
     return paths[i], names[i]
 
 
 def load_config(game=None, need_game=True):
-    path = ROOT / "config.json"
-    if not path.exists():
-        fail("config.json이 없습니다. config.example.json을 config.json으로 복사한 뒤 게임 프로젝트 경로를 적어 주세요.")
-    # 필수 주석: 탐색기에서 복사한 경로(D:\new)를 그대로 붙여넣으면 JSON이 \n을 줄바꿈으로 읽습니다. 그래서 읽기 전에 모두 /로 바꿉니다.
-    text = path.read_text(encoding="utf-8-sig").replace("\\\\", "/").replace("\\", "/")
-    try:
-        cfg = json.loads(text)
-    except json.JSONDecodeError as e:
-        fail(f"config.json {e.lineno}번째 줄의 형식이 잘못됐습니다. config.example.json과 비교해 따옴표와 쉼표를 확인하세요.")
-    if not isinstance(cfg, dict):
-        fail("config.json의 형식이 잘못됐습니다. config.example.json과 비교해 주세요.")
+    cfg = read_setting()
     if need_game:
-        cfg["project"], cfg["game"] = choose_project(cfg, game)
+        cfg["project"], cfg["game"] = choose_project(cfg["projects"], game)
     # 게임 경로만 있으면 나머지는 알아서 정합니다. 적어 두면 그 값을 씁니다.
     cfg["ffmpeg"] = cfg.get("ffmpeg") or shutil.which("ffmpeg") or "C:/ffmpeg/bin/ffmpeg.exe"
     return cfg
@@ -97,7 +119,7 @@ def unity_roots(cfg):
             roots.append(json.loads(custom.read_text(encoding="utf-8-sig") or '""'))
     found = [Path(r) for r in roots if r and Path(r).is_dir()]
     if not found:
-        fail("Unity가 설치된 폴더를 찾지 못했습니다. config.json에 unity_root로 적어 주세요. 예: \"unity_root\": \"D:/Unity/Editor\"")
+        fail("Unity가 설치된 폴더를 찾지 못했습니다. setting.md의 'Unity:' 뒤에 적어 주세요. 예: D:/Unity/Editor")
     return found
 
 
@@ -341,7 +363,7 @@ def remove_tree(cfg, path):
 
 
 def cmd_clean(cfg, a):
-    # config.json을 다른 게임으로 바꾼 뒤에도 폴더 이름(커밋 번호 8자리)으로 지울 수 있게 합니다.
+    # setting.md를 다른 게임으로 바꾼 뒤에도 폴더 이름(커밋 번호 8자리)으로 지울 수 있게 합니다.
     known = re.fullmatch(r"[0-9a-f]{8}", a.when) and (work_dir(cfg) / a.when).is_dir()
     short = a.when if known else resolve(cfg, a.when)["short"]
     dest = work_dir(cfg) / short
@@ -521,7 +543,7 @@ def cmd_photo(cfg, a):
 def cmd_build(cfg, a):
     sys.path.insert(0, str(Path(__file__).parent))
     import post_html
-    out = post_html.build(Path(a.post))
+    out = post_html.build(Path(a.post), cfg.get("language"))
     print(f"만들었습니다: {out}")
 
 
@@ -548,7 +570,7 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8", line_buffering=True)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--game", help="config.json에 게임이 여럿일 때 고를 게임 이름. 명령보다 앞에 적습니다")
+    ap.add_argument("--game", help="setting.md에 게임이 여럿일 때 고를 게임 이름. 명령보다 앞에 적습니다")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("pick", help="날짜나 커밋으로 시점 확인")
@@ -599,7 +621,7 @@ def main():
     # 이미 찍은 파일만 다루는 명령은 어느 게임인지 몰라도 됩니다.
     cfg = load_config(a.game, need_game=a.cmd not in ("sheet", "gif", "photo", "build"))
     if a.cmd in ("record", "sheet", "gif", "photo") and not shutil.which(cfg["ffmpeg"]):
-        fail("ffmpeg를 찾지 못했습니다. 설치한 뒤 config.json에 ffmpeg로 위치를 적어 주세요. 예: \"ffmpeg\": \"D:/ffmpeg/bin/ffmpeg.exe\"")
+        fail("ffmpeg를 찾지 못했습니다. 설치한 뒤 setting.md의 'ffmpeg:' 뒤에 위치를 적어 주세요. 예: D:/ffmpeg/bin/ffmpeg.exe")
     globals()["cmd_" + a.cmd](cfg, a)
 
 

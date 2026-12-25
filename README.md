@@ -1,5 +1,7 @@
 # GameDevlogMaker
 
+[English](README.en.md)
+
 Unity 게임의 옛 버전을 AI가 직접 플레이하며 GIF와 사진을 찍고, 게시판에 그대로 붙여넣을 개발일지를 만들어 줍니다. 원본 게임 프로젝트는 읽기만 하므로 git도 파일도 바뀌지 않습니다.
 
 ## 시작하기 (필수)
@@ -14,20 +16,17 @@ Unity 게임의 옛 버전을 AI가 직접 플레이하며 GIF와 사진을 찍�
 
 `git clone https://github.com/raimbow10/GameDevlogMaker.git`을 실행합니다. GitHub 페이지에서 `Code > Download ZIP`으로 받아 압축을 풀어도 됩니다.
 
-**3. 게임 경로 넣기**
+**3. 설정하기**
 
-`config.example.json`을 복사해 이름을 `config.json`으로 바꾸고, 개발일지를 쓸 게임 프로젝트 폴더의 경로를 **미리 모두** 적어 둡니다. 탐색기에서 복사한 경로를 그대로 붙여넣어도 됩니다.
+`setting.example.md`를 복사해 이름을 `setting.md`로 바꾸고 채웁니다. 바로 `/devlog`를 실행하면 AI가 물어보고 만들어 줍니다.
 
-```json
-{
-  "projects": [
-    "D:/경로/첫번째게임",
-    "D:/경로/두번째게임"
-  ]
-}
+```markdown
+언어: 한국어
+
+게임 폴더:
+- D:/경로/첫번째게임
+- D:/경로/두번째게임
 ```
-
-경로 사이에는 쉼표를 넣고, 마지막 경로 뒤에는 넣지 않습니다. 게임이 하나면 한 줄만 적습니다.
 
 **4. 확인하기**
 
@@ -37,7 +36,7 @@ Unity 게임의 옛 버전을 AI가 직접 플레이하며 GIF와 사진을 찍�
 
 **처음 쓰는 게임이라면**: 옛 버전을 실제로 실행합니다. 세이브는 따로 분리하고, 스팀에 연결하는 코드가 남아 있으면 촬영하지 않습니다. 하지만 서버나 디스코드로 무언가를 보내는 코드는 AI가 찾아서 끄므로 놓칠 수 있습니다. 그런 기능이 있는 게임이면 처음 요청할 때 알려 주세요.
 
-Unity나 ffmpeg를 찾지 못한다고 나오면 `config.json`에 `"unity_root": "D:/Unity/Editor"`, `"ffmpeg": "D:/ffmpeg/bin/ffmpeg.exe"`처럼 위치를 추가합니다.
+Unity나 ffmpeg를 찾지 못한다고 나오면 `setting.md`에 `Unity: D:/Unity/Editor`, `ffmpeg: D:/ffmpeg/bin/ffmpeg.exe`처럼 위치를 적습니다.
 
 ## 개발일지 만들기
 
@@ -66,6 +65,7 @@ Codex, Copilot CLI, Gemini CLI처럼 내 PC에서 명령을 실행하고 그림 
 
 ## 폴더
 
+- `setting.md` 내 설정. git에는 올라가지 않습니다.
 - `posts/` 만든 개발일지. git에는 올라가지 않으니 남기고 싶으면 따로 보관하세요.
 - `work/` 잠시 꺼낸 옛 버전. 지워도 됩니다.
 - `games/` 게임별 메모와 자동 플레이 순서. 처음에는 없고, 글을 만들면 AI가 만들어 채웁니다. git에는 올라가지 않으니 남기고 싶으면 따로 보관하세요.
