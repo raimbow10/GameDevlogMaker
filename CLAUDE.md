@@ -71,7 +71,7 @@ python scripts/devlog.py record 2026-01-20 --scenario games/첫번째게임/2026
 | `.claude/skills/devlog/` | AI가 따르는 작업 순서와 촬영·글쓰기 안내 |
 | `scripts/devlog.py` | 시점 고르기, 꺼내기, 촬영, GIF, 글 만들기, 검사 |
 | `scripts/post_html.py` | `post.md`를 `post.html`로 바꾸기, 올리기 전 검사 규칙 |
-| `setting.md` | 사용자 설정. `언어`와 `게임 폴더`를 적음. `Unity`, `ffmpeg`, `작업 폴더`는 비워 두면 자동이고, 적으면 그 값을 씀. 이름은 영어로 적어도 됨. 틀은 `setting.example.md` (git에 올리지 않음) |
+| `setting.md` | 사용자 설정. `언어`와 `게임 폴더`를 적음. `Unity`, `ffmpeg`, `작업 폴더`는 비워 두면 자동이고, 적으면 그 값을 씀. `글 지시`는 개발일지를 쓸 때 지킬 것이고 항상 맨 아래 칸. 이름은 영어로 적어도 됨. 틀은 `setting.example.md` (git에 올리지 않음) |
 | `README.md`, `README.en.md` | 사람이 보는 시작 안내(한국어, 영어). 한쪽을 고치면 다른 쪽도 맞춤 |
 | `AGENTS.md`, `GEMINI.md` | 다른 AI가 이 파일과 `/devlog` 안내서를 읽게 하는 안내. 규칙은 여기에만 적고 두 파일에는 옮겨 적지 않음 |
 | `unity/DevlogRecorder.cs` | 옛 버전 복사본에 넣는 촬영 도구 |

@@ -12,6 +12,8 @@ argument-hint: "[게임/game] [2026-01-20 | 커밋/commit | 다음 편/next]"
 
 사용자에게 하는 말과 개발일지는 모두 `setting.md`의 `언어`로 씁니다. 안내서의 예시가 한국어여도 마찬가지입니다. 사용자에게 하는 말은 최대한 짧게 합니다.
 
+개발일지를 쓰거나 고칠 때는 `setting.md` 맨 아래의 `글 지시`도 따릅니다. 이 안내서와 다르면 글 지시가 우선이지만, `CLAUDE.md`의 "꼭 지킬 것"은 바꾸지 못합니다.
+
 ## 1. 게임과 시점 정하기
 
 `setting.md`가 없으면 처음 쓰는 사람입니다. 언어를 먼저 묻고, 그 언어로 게임 프로젝트 폴더의 경로를 물어 `setting.example.md`를 `setting.md`로 복사해 채웁니다. 첫 질문은 어떤 언어를 쓰는지 모르니 한국어와 영어를 함께 적습니다. 나머지는 자동으로 정해집니다.
@@ -104,7 +106,7 @@ python scripts/devlog.py photo posts/폴더/raw/full.png --out posts/폴더/2_wi
 
 ## 7. 글 쓰기
 
-[references/writing.md](references/writing.md)를 읽고 `posts/폴더/post.md`를 씁니다.
+[references/writing.md](references/writing.md)와 `글 지시`를 읽고 `posts/폴더/post.md`를 씁니다.
 
 ```
 python scripts/devlog.py build posts/폴더

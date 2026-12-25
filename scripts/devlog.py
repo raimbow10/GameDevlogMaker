@@ -49,8 +49,9 @@ def fail(msg):
 # ---------------------------------------------------------------- 설정
 
 # setting.md에 적는 이름. 이 낱말이 들어 있으면 그 설정으로 보고, 여럿이면 앞의 것을 씁니다.
-SETTING_NAMES = [("언어", "language"), ("language", "language"), ("게임", "projects"), ("game", "projects"),
-                 ("unity", "unity_root"), ("ffmpeg", "ffmpeg"), ("작업", "work_dir"), ("work", "work_dir")]
+SETTING_NAMES = [("지시", "notes"), ("instruction", "notes"), ("언어", "language"), ("language", "language"),
+                 ("게임", "projects"), ("game", "projects"), ("unity", "unity_root"), ("ffmpeg", "ffmpeg"),
+                 ("작업", "work_dir"), ("work", "work_dir")]
 
 
 def read_setting():
@@ -73,6 +74,9 @@ def read_setting():
                 continue
             key = next((k for word, k in SETTING_NAMES if word in name.lower()), None)
             value = rest[0] if rest else ""
+            # 글 지시는 AI가 읽는 자유로운 글입니다. 그 안의 "게임 이름: ..." 같은 줄을 설정으로 읽지 않도록 여기서 멈춥니다.
+            if key == "notes":
+                break
         # 탐색기에서 복사한 경로는 따옴표가 붙고 \로 나뉘어 있습니다.
         value = value.strip().strip("\"'`").replace("\\", "/")
         if value and key == "projects":
@@ -264,6 +268,9 @@ def cmd_extract(cfg, a):
         for member in tar:
             tar.extract(member, tmp)
             n += member.isfile()
+    # 필수 주석: tar 끝에 남은 채움 바이트를 읽어 주지 않으면 크기에 따라 git이 끝나지 못하고 멈춥니다.
+    while p.stdout.read(1 << 20):
+        pass
     if p.wait() != 0:
         fail("git archive가 실패했습니다.")
     rename_when_free(tmp, dest)
@@ -274,13 +281,25 @@ def cmd_extract(cfg, a):
     print(f"파일 {n}개를 {time.time() - t:.0f}초 만에 꺼냈습니다: {dest}")
 
 
-# 필수 주석: 유니티를 창 없이 실행하면 두 가지가 실제 게임과 달라집니다. 그대로 찍으면 그때 게임에 없던 문제가 찍히므로 복사본의 코드를 바꿉니다.
+# 필수 주석: 유니티를 창 없이 실행하면 세 가지가 실제 게임과 달라집니다. 그대로 찍으면 그때 게임에 없던 문제가 찍히므로 복사본의 코드를 바꿉니다.
 #  1) WaitForEndOfFrame이 영원히 끝나지 않아 그 뒤의 게임 코드가 빠집니다 -> 다음 프레임까지 기다리기로 바꿉니다.
 #  2) Screen.width/height가 640x480으로 고정되어 화면 크기로 위치를 정하는 UI가 어긋납니다 -> 촬영 크기를 넣습니다.
+#  3) 화면에 바로 그리는 UI(Overlay)는 찍히지 않아 DevlogRecorder가 월드 캔버스로 바꿉니다. 게임 코드가 캔버스 종류를 검사하면 다른 길로 빠져
+#     UI에서 시작하는 선이나 UI로 날아가는 그림이 화면 밖으로 나갑니다 -> 바꾼 캔버스는 Overlay라고 답하게 합니다.
+#     바꾼 자리에는 /*devlog*/를 넣어, 다시 적용해도 두 번 바뀌지 않게 합니다.
+def ask_canvas(m):
+    canvas, op, mode = m.groups()
+    ours = b'(%s.worldCamera != null && %s.worldCamera.name == "DevlogUICamera")' % (canvas, canvas)
+    test = b"%s.renderMode == RenderMode./*devlog*/%s" % (canvas, mode)
+    answer = b"(%s || %s)" % (test, ours) if mode == b"ScreenSpaceOverlay" else b"(%s && !%s)" % (test, ours)
+    return answer if op == b"==" else b"!" + answer
+
+
 HEADLESS_FIXES = [
     (re.compile(rb"\bnew\s+((?:UnityEngine\s*\.\s*)?WaitForEndOfFrame)\s*\(\s*\)"), rb"(\1)null"),
     (re.compile(rb"(?<![\w.])(?:UnityEngine\s*\.\s*)?Screen\s*\.\s*width\b"), b"(%d)" % WIDTH),
     (re.compile(rb"(?<![\w.])(?:UnityEngine\s*\.\s*)?Screen\s*\.\s*height\b"), b"(%d)" % HEIGHT),
+    (re.compile(rb"(?<![\w.)\]])([A-Za-z_][\w.]*)\.renderMode\s*(==|!=)\s*(?:UnityEngine\s*\.\s*)?RenderMode\s*\.\s*(ScreenSpaceOverlay|WorldSpace)\b"), ask_canvas),
 ]
 
 
@@ -294,7 +313,7 @@ def read_sources(project):
 def fix_headless(sources):
     total = 0
     for f, body in sources:
-        if b"WaitForEndOfFrame" not in body and b"Screen" not in body:
+        if not any(word in body for word in (b"WaitForEndOfFrame", b"Screen", b"renderMode")):
             continue
         n = 0
         for pattern, new in HEADLESS_FIXES:

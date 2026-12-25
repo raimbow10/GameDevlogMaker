@@ -15,7 +15,12 @@ Language: English
 
 Games:
 - D:/path/MyGame
+
+Writing instructions:
+- Keep it under 200 words
 ```
+
+`Writing instructions` apply to every devlog. Leave them blank if you have none.
 
 Your game must be a Unity project in git that uses the Input System package. Only committed versions can be used.
 
