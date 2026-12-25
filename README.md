@@ -1,6 +1,6 @@
 # GameDevlogMaker
 
-[English](README.en.md)
+[English](README.en.md) · Any other language: open this folder in Claude Code and run `/initGameDevlog`
 
 Unity 게임의 옛 버전을 AI가 직접 플레이하며 GIF와 사진을 찍고, 게시판에 그대로 붙여넣을 개발일지를 만들어 줍니다. 원본 게임 프로젝트는 읽기만 하므로 git도 파일도 바뀌지 않습니다.
 
@@ -18,7 +18,9 @@ Unity 게임의 옛 버전을 AI가 직접 플레이하며 GIF와 사진을 찍�
 
 **3. 설정하기**
 
-`setting.example.md`를 복사해 이름을 `setting.md`로 바꾸고 채웁니다. 바로 `/devlog`를 실행하면 AI가 물어보고 만들어 줍니다.
+이 폴더를 Claude Code로 열고 (VS Code라면 `파일 > 폴더 열기`) `/initGameDevlog`를 실행합니다. Windows 언어에 맞춰 `setting.md`를 만들고, Unity Hub의 최근 프로젝트에서 게임을 고르게 해 주며, 빠진 프로그램을 알려 줍니다. 다른 언어를 쓰려면 `/initGameDevlog English`처럼 적습니다.
+
+직접 하려면 `setting.example.md`를 복사해 이름을 `setting.md`로 바꾸고 채웁니다.
 
 ```markdown
 언어: 한국어
@@ -45,7 +47,7 @@ Unity나 ffmpeg를 찾지 못한다고 나오면 `setting.md`에 `Unity: D:/Unit
 
 ## 개발일지 만들기
 
-1. 이 폴더를 Claude Code로 엽니다. (VS Code라면 `파일 > 폴더 열기`)
+1. 이 폴더를 Claude Code로 엽니다.
 2. **어느 게임인지 함께 적어** 요청합니다. `/devlog 첫번째게임 2026-01-20`처럼 프로젝트 폴더 이름과 날짜를 적습니다. 날짜 없이 `/devlog 첫번째게임 다음 편`이라고 해도 됩니다. 게임을 하나만 적어 두었다면 이름은 빼도 됩니다. `/devlog`만 실행하면 어느 시점으로 쓸지 물어보니, 목록에서 고르거나 날짜를 직접 적습니다.
 3. 시점이 정해지면 AI가 더 묻지 않고, 그때의 기록과 화면을 분석한 내용으로 글을 완성합니다. 다 되면 `posts/날짜_주제/` 폴더에 결과가 생깁니다.
 4. **올리기 전에 글을 읽으며 그때를 떠올려 고칩니다.** 왜 만들었는지, 무엇을 고민했는지는 기록에 없어 글에도 없습니다. 직접 덧붙이면 글이 훨씬 재미있어집니다.
@@ -74,6 +76,7 @@ Codex, Copilot CLI, Gemini CLI처럼 내 PC에서 명령을 실행하고 그림 
 - `posts/` 만든 개발일지. git에는 올라가지 않으니 남기고 싶으면 따로 보관하세요.
 - `work/` 잠시 꺼낸 옛 버전. 지워도 됩니다.
 - `games/` 게임별 메모와 자동 플레이 순서. 처음에는 없고, 글을 만들면 AI가 만들어 채웁니다. git에는 올라가지 않으니 남기고 싶으면 따로 보관하세요.
+- `README.local.md` 한국어와 영어가 아닌 언어로 설정했을 때 생기는 시작 안내. git에는 올라가지 않습니다.
 - `.claude/skills/devlog/` AI가 따르는 안내서. 글쓰기 기본 규칙은 `references/writing.md`에 있습니다.
 
 ## 함께 만들기

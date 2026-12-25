@@ -6,13 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 게임의 옛 버전을 꺼내 실제로 플레이하고, 게시판에 **전체 복사해서 붙여넣을 개발일지**를 만드는 저장소입니다. 게임 프로젝트와는 별개의 git입니다.
 
-개발일지를 만들 때는 `/devlog` 스킬(`.claude/skills/devlog/SKILL.md`)의 순서를 따릅니다.
+개발일지를 만들 때는 `/devlog` 스킬(`.claude/skills/devlog/SKILL.md`)의 순서를 따릅니다. `setting.md`가 없으면 `/initGameDevlog` 스킬(`.claude/skills/initGameDevlog/SKILL.md`)로 먼저 설정합니다.
 
 ## 응답
 
 사용자 설정: @setting.md
 
-- 사용자에게 보이는 글은 진행 설명, 도구 설명, 질문까지 모두 설정의 `언어`로 씁니다. 설정이 없으면 한국어로 씁니다.
+- 사용자에게 보이는 글은 진행 설명, 도구 설명, 질문까지 모두 설정의 `언어`로 씁니다. 설정이 없으면 사용자가 쓴 말로, 알 수 없으면 Windows 언어로 씁니다.
 - **글자 수를 최대한 줄입니다.** 결과, 사용자가 할 일, 꼭 알아야 할 것(바꾼 값, 실패, 확인하지 못한 것)만 적고, 배경 설명은 물어볼 때 합니다.
 
 ## 꼭 지킬 것
@@ -38,13 +38,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Windows, Python 3.10 이상(표준 라이브러리만 사용), ffmpeg, Unity가 필요합니다. 따로 빌드하는 과정, 린트, 자동 테스트는 없습니다. 고친 부분에 맞는 명령을 직접 돌려 확인합니다.
 
 ```
+python scripts/devlog.py init                  # Windows 언어, 설치된 프로그램, 게임 폴더 확인 (아무것도 만들지 않음)
 python scripts/devlog.py pick 2026-01-20       # 설정, 원본 읽기, Unity 버전 고르기 확인 (아무것도 만들지 않음)
 python scripts/devlog.py build posts/글폴더     # post_html.py나 templates/post.html을 고친 뒤 (post.html을 다시 씀)
 python scripts/devlog.py check posts/글폴더     # 문제가 있으면 종료 코드 1
 python scripts/devlog.py record 2026-01-20 --scenario games/첫번째게임/2026-01-20.cs --out posts/글폴더/raw   # DevlogRecorder.cs나 촬영 과정을 고친 뒤
 ```
 
-- 모든 명령은 `setting.md`가 있어야 돌아갑니다. `build`와 `check`도 마찬가지입니다.
+- `init`을 뺀 모든 명령은 `setting.md`가 있어야 돌아갑니다. `build`와 `check`도 마찬가지입니다.
 - `setting.md`에 게임이 여럿이면 `python scripts/devlog.py --game 첫번째게임 pick ...`처럼 **명령보다 앞에** 게임을 적습니다. `sheet`, `gif`, `photo`, `build`에는 필요 없습니다.
 - `record`는 먼저 `extract`한 시점에만 됩니다. 같은 `--out`에 다시 찍으면 이름이 같은 영상과 사진을 덮어쓰므로, 시험할 때는 다른 폴더를 씁니다.
 
@@ -69,10 +70,12 @@ python scripts/devlog.py record 2026-01-20 --scenario games/첫번째게임/2026
 | 위치 | 내용 |
 |---|---|
 | `.claude/skills/devlog/` | AI가 따르는 작업 순서와 촬영·글쓰기 안내 |
+| `.claude/skills/initGameDevlog/` | 처음 받았을 때 Windows 언어에 맞춰 `setting.md`와 시작 안내를 만드는 순서 |
 | `scripts/devlog.py` | 시점 고르기, 꺼내기, 촬영, GIF, 글 만들기, 검사 |
 | `scripts/post_html.py` | `post.md`를 `post.html`로 바꾸기, 올리기 전 검사 규칙 |
-| `setting.md` | 사용자 설정. `언어`와 `게임 폴더`를 적음. `Unity`, `ffmpeg`, `작업 폴더`는 비워 두면 자동이고, 적으면 그 값을 씀. `글 지시`는 개발일지를 쓸 때 지킬 것이고 항상 맨 아래 칸. 이름은 영어로 적어도 됨. 틀은 `setting.example.md` (git에 올리지 않음) |
+| `setting.md` | 사용자 설정. `언어`와 `게임 폴더`를 적음. `Unity`, `ffmpeg`, `작업 폴더`는 비워 두면 자동이고, 적으면 그 값을 씀. `글 지시`는 개발일지를 쓸 때 지킬 것이고 항상 맨 아래 칸. 이름은 한국어나 영어로 적고, 다른 언어는 `言語 / Language`처럼 영어를 함께 적음. 틀은 `setting.example.md` (git에 올리지 않음) |
 | `README.md`, `README.en.md` | 사람이 보는 시작 안내(한국어, 영어). 한쪽을 고치면 다른 쪽도 맞춤 |
+| `README.local.md` | `/initGameDevlog`가 다른 언어로 옮긴 시작 안내 (git에 올리지 않음) |
 | `AGENTS.md`, `GEMINI.md` | 다른 AI가 이 파일과 `/devlog` 안내서를 읽게 하는 안내. 규칙은 여기에만 적고 두 파일에는 옮겨 적지 않음 |
 | `unity/DevlogRecorder.cs` | 옛 버전 복사본에 넣는 촬영 도구 |
 | `templates/post.html` | 복사 버튼이 달린 결과 페이지 틀. 언어가 한국어가 아니면 영어 문구가 나옴 |

@@ -5,6 +5,7 @@
 원본 게임 저장소는 읽기만 합니다. 옛 버전은 작업 폴더(work)에 복사해서 쓰고,
 결과물은 posts 폴더에 만듭니다.
 
+  python scripts/devlog.py init                     처음 설정할 때 PC와 게임 확인
   python scripts/devlog.py pick 2026-01-20          시점 고르기
   python scripts/devlog.py git log --oneline -20    원본 기록 살펴보기 (읽기 전용)
   python scripts/devlog.py extract 1a2b3c4d         옛 버전 꺼내기
@@ -58,7 +59,7 @@ def read_setting():
     """setting.md를 읽습니다. '이름: 값'으로 한 줄에 적거나, 이름 아래에 '- 값'을 여러 줄 적습니다. '>'로 시작하는 줄은 설명입니다."""
     path = ROOT / "setting.md"
     if not path.is_file():
-        fail("setting.md가 없습니다. setting.example.md를 setting.md로 복사하고 게임 폴더를 적어 주세요.")
+        fail("setting.md가 없습니다. Claude Code에서 /initGameDevlog를 실행해 주세요. / setting.md is missing. Run /initGameDevlog in Claude Code.")
     cfg, key = {"projects": []}, None
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
@@ -103,8 +104,8 @@ def choose_project(paths, game):
     return paths[i], names[i]
 
 
-def load_config(game=None, need_game=True):
-    cfg = read_setting()
+def load_config(game=None, need_game=True, need_setting=True):
+    cfg = read_setting() if need_setting or (ROOT / "setting.md").is_file() else {"projects": []}
     if need_game:
         cfg["project"], cfg["game"] = choose_project(cfg["projects"], game)
     # 게임 경로만 있으면 나머지는 알아서 정합니다. 적어 두면 그 값을 씁니다.
@@ -121,10 +122,7 @@ def unity_roots(cfg):
         custom = Path(os.environ.get("APPDATA", "")) / "UnityHub" / "secondaryInstallPath.json"
         if custom.is_file():
             roots.append(json.loads(custom.read_text(encoding="utf-8-sig") or '""'))
-    found = [Path(r) for r in roots if r and Path(r).is_dir()]
-    if not found:
-        fail("Unity가 설치된 폴더를 찾지 못했습니다. setting.md의 'Unity:' 뒤에 적어 주세요. 예: D:/Unity/Editor")
-    return found
+    return [Path(r) for r in roots if r and Path(r).is_dir()]
 
 
 def work_dir(cfg):
@@ -190,15 +188,24 @@ def version_key(v):
     return (int(m[1]), int(m[2]), int(m[3]), "abfp".index(m[4]), int(m[5]))
 
 
+def installed_editors(cfg):
+    """설치된 Unity 버전과 실행 파일.
+
+    필수 주석: Hub에서 지운 버전도 폴더나 Unity.exe만 남아 있을 수 있어, 실행에 꼭 필요한 내용물까지 있는지 봅니다.
+    """
+    return {d.name: d / "Editor" / "Unity.exe" for root in unity_roots(cfg) for d in root.iterdir()
+            if VERSION.match(d.name) and (d / "Editor" / "Unity.exe").is_file()
+            and (d / "Editor" / "Data" / "Managed" / "UnityEngine").is_dir()}
+
+
 def choose_editor(cfg, version):
     """같은 버전 -> 같은 계열의 더 새 버전 -> 그보다 새 버전 순서로 고릅니다.
 
-    필수 주석: Hub에서 지운 버전도 폴더나 Unity.exe만 남아 있을 수 있어, 실행에 꼭 필요한 내용물까지 있는지 봅니다.
-    프로젝트보다 낮은 버전으로 여는 것은 Unity가 지원하지 않으므로 고르지 않습니다.
+    필수 주석: 프로젝트보다 낮은 버전으로 여는 것은 Unity가 지원하지 않으므로 고르지 않습니다.
     """
-    editors = {d.name: d / "Editor" / "Unity.exe" for root in unity_roots(cfg) for d in root.iterdir()
-               if VERSION.match(d.name) and (d / "Editor" / "Unity.exe").is_file()
-               and (d / "Editor" / "Data" / "Managed" / "UnityEngine").is_dir()}
+    editors = installed_editors(cfg)
+    if not editors:
+        fail("설치된 Unity를 찾지 못했습니다. setting.md의 'Unity:' 뒤에 폴더를 적어 주세요. 예: D:/Unity/Editor")
     if version in editors:
         return version, editors[version]
     if not VERSION.match(version or ""):
@@ -207,9 +214,65 @@ def choose_editor(cfg, version):
     newer = sorted((v for v in editors if version_key(v) > want), key=version_key)
     same = [v for v in newer if version_key(v)[:2] == want[:2]]
     if not newer:
-        fail(f"Unity {version} 또는 더 새 버전이 필요합니다. 설치된 버전: {', '.join(sorted(editors)) or '없음'}")
+        fail(f"Unity {version} 또는 더 새 버전이 필요합니다. 설치된 버전: {', '.join(sorted(editors))}")
     pick = (same or newer)[0]
     return pick, editors[pick]
+
+
+# ---------------------------------------------------------------- init (처음 설정)
+
+def windows_language():
+    """Windows 화면 언어. 예: ('ja-JP', '日本語 (日本)')"""
+    lang = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+    out = []
+    for kind in (0x5C, 0x73):  # LOCALE_SNAME, LOCALE_SNATIVEDISPLAYNAME
+        buf = ctypes.create_unicode_buffer(200)
+        ctypes.windll.kernel32.GetLocaleInfoW(lang, kind, buf, len(buf))
+        out.append(buf.value)
+    return tuple(out)
+
+
+def hub_projects():
+    """Unity Hub의 최근 프로젝트 가운데 git으로 관리하는 폴더. 목록을 읽지 못하면 비웁니다."""
+    try:
+        path = Path(os.environ.get("APPDATA", "")) / "UnityHub" / "projects-v1.json"
+        items = json.loads(path.read_text(encoding="utf-8-sig"))["data"].values()
+        items = sorted(items, key=lambda x: x.get("lastModified") or 0, reverse=True)
+        return [x["path"].replace("\\", "/") for x in items if (Path(x["path"]) / ".git").exists()]
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        return []
+
+
+def project_problems(path, editors):
+    """이 도구로 쓸 수 없는 이유. 없으면 빈 목록입니다."""
+    p = Path(path)
+    version = p / "ProjectSettings" / "ProjectVersion.txt"
+    if not version.is_file():
+        return ["Unity 프로젝트 폴더가 아닙니다 (ProjectSettings 폴더가 바로 안에 있어야 합니다)"]
+    problems = []
+    if not (p / ".git").exists():
+        problems.append("git 저장소가 아닙니다 (.git이 바로 안에 있어야 합니다)")
+    manifest = p / "Packages" / "manifest.json"
+    if not manifest.is_file() or "com.unity.inputsystem" not in manifest.read_text(encoding="utf-8-sig", errors="replace"):
+        problems.append("Input System 패키지가 없습니다")
+    m = re.search(r"m_EditorVersion:\s*(\S+)", version.read_text(encoding="utf-8-sig", errors="replace"))
+    if m and VERSION.match(m[1]) and not any(version_key(v) >= version_key(m[1]) for v in editors):
+        problems.append(f"Unity {m[1]} 또는 더 새 버전을 설치해야 합니다")
+    return problems
+
+
+def cmd_init(cfg, a):
+    """PC와 게임 폴더를 살펴보고 알려 주기만 합니다. setting.md는 AI가 /initGameDevlog 안내에 따라 만듭니다."""
+    editors = installed_editors(cfg)
+    print("언어      " + "  ".join(windows_language()))
+    print("설정      " + ("setting.md가 이미 있습니다" if (ROOT / "setting.md").is_file() else "setting.md 없음"))
+    print("git       " + ("있음" if shutil.which("git") else "없음"))
+    print("ffmpeg    " + ("있음" if shutil.which(cfg["ffmpeg"]) else "없음"))
+    print("Unity     " + (", ".join(sorted(editors, key=version_key)) or "없음"))
+    paths = a.paths or cfg["projects"] or hub_projects()
+    print("게임 폴더" + ("" if a.paths or cfg["projects"] else " (Unity Hub의 최근 프로젝트)") + ("" if paths else "  없음"))
+    for path in paths:
+        print(f"  {path}  " + (" / ".join(project_problems(path, editors)) or "쓸 수 있음"))
 
 
 # ---------------------------------------------------------------- pick / extract / clean
@@ -592,6 +655,8 @@ def main():
     ap.add_argument("--game", help="setting.md에 게임이 여럿일 때 고를 게임 이름. 명령보다 앞에 적습니다")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
+    p = sub.add_parser("init", help="처음 설정할 때 언어, 설치된 프로그램, 게임 폴더 확인 (아무것도 만들지 않음)")
+    p.add_argument("paths", nargs="*", help="확인할 게임 폴더. 없으면 setting.md나 Unity Hub의 최근 프로젝트를 봅니다")
     p = sub.add_parser("pick", help="날짜나 커밋으로 시점 확인")
     p.add_argument("when")
     p = sub.add_parser("git", help="원본 기록을 읽기 전용으로 보기 (log, show, diff, grep 등)")
@@ -638,7 +703,8 @@ def main():
 
     a = ap.parse_args()
     # 이미 찍은 파일만 다루는 명령은 어느 게임인지 몰라도 됩니다.
-    cfg = load_config(a.game, need_game=a.cmd not in ("sheet", "gif", "photo", "build"))
+    cfg = load_config(a.game, need_game=a.cmd not in ("init", "sheet", "gif", "photo", "build"),
+                      need_setting=a.cmd != "init")
     if a.cmd in ("record", "sheet", "gif", "photo") and not shutil.which(cfg["ffmpeg"]):
         fail("ffmpeg를 찾지 못했습니다. 설치한 뒤 setting.md의 'ffmpeg:' 뒤에 위치를 적어 주세요. 예: D:/ffmpeg/bin/ffmpeg.exe")
     globals()["cmd_" + a.cmd](cfg, a)

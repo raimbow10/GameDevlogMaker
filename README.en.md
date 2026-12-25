@@ -1,6 +1,6 @@
 # GameDevlogMaker
 
-[한국어](README.md)
+[한국어](README.md) · Any other language: follow Setup below, and AI translates this guide for you.
 
 Pick a past date, and AI plays that version of your Unity game and writes a devlog with GIFs. Your game project is only read, never changed.
 
@@ -8,7 +8,9 @@ Pick a past date, and AI plays that version of your Unity game and writes a devl
 
 1. On Windows, install Python 3.10+, [ffmpeg](https://ffmpeg.org/), Claude Code, and the Unity version your game used (or newer).
 2. Run `git clone https://github.com/raimbow10/GameDevlogMaker.git`.
-3. Copy `setting.example.md` to `setting.md` and fill it in. Or skip this: `/devlog` asks and creates it for you.
+3. Open the folder in Claude Code and run `/initGameDevlog`. It creates `setting.md` in your Windows language, lets you pick your game from Unity Hub's recent projects, and tells you if a program is missing. For another language, add it: `/initGameDevlog Français`.
+
+You can edit `setting.md` at any time, or create it yourself from `setting.example.md`:
 
 ```markdown
 Language: English
@@ -36,8 +38,9 @@ To change something, just ask: "Change the title" or "Make image 3 longer".
 
 ## Good to know
 
-- `setting.md`, `posts/`, `work/` and `games/` are not committed. Back up `posts/` and `games/` yourself.
+- `setting.md`, `README.local.md`, `posts/`, `work/` and `games/` are not committed. Back up `posts/` and `games/` yourself.
 - Codex, Copilot CLI and Gemini CLI read the same guide. Ask "Make a devlog for MyGame 2026-01-20". Only Claude Code has been tested.
+- Devlogs are written in your language. The buttons in `post.html` and the `[Image 1]` labels are in Korean or English only.
 - The tool's own error messages are in Korean. The AI explains them in your language.
 
 [MIT](LICENSE)
