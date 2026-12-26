@@ -11,7 +11,7 @@
 Unity:
 ffmpeg:
 
-> 개발일지를 쓸 때 늘 지킬 것. 예: 반말로 쓰기
+> 개발일지를 쓸 때 늘 지킬 것. 예: 글자수를 200자 내로 쓸것
 > Rules for every devlog. Example: Keep it under 200 words
 
 글 지시 / Writing instructions:

@@ -24,6 +24,8 @@ Writing instructions:
 
 `Writing instructions` apply to every devlog. Leave them blank if you have none.
 
+`games/<game>/gitlist.md` lists your game's commits, so you can copy a date from there into your request. To add new commits, or if you wrote `setting.md` yourself, run `python scripts/devlog.py history`.
+
 Your game must be a Unity project in git that uses the Input System package. Only committed versions can be used.
 
 **Before the first run:** old versions really run on your PC. Saves are kept separate, and recording stops if Steam code is still active. Code that sends data to servers or Discord is found and disabled by the AI, which can miss some. If your game has any, say so when you ask.

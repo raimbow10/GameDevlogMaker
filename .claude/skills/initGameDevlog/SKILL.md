@@ -67,6 +67,14 @@ ffmpeg:
 
 만든 뒤 `python scripts/devlog.py init`을 다시 실행해, 고른 게임이 모두 나오고 "쓸 수 있음"인지 확인합니다. "(Unity Hub의 최근 프로젝트)"라고 나오면 게임 칸을 읽지 못한 것이니 칸 이름을 고칩니다.
 
+이어서 게임의 커밋 목록을 `games/<게임>/gitlist.md`에 적습니다. 사용자가 여기서 날짜를 복사해 `/devlog`에 붙여넣습니다. `setting.md`가 이미 있던 경우에도 실행해 목록을 최신으로 바꿉니다.
+
+```
+python scripts/devlog.py history
+```
+
+사용자가 보는 목록입니다. 직접 쓰거나 고치지 않고, 수백 줄이니 읽거나 출력하지도 않습니다.
+
 ## 4. 시작 안내 만들기
 
 - 한국어는 `README.md`, 영어는 `README.en.md`가 이미 있으니 새로 만들지 않습니다.
@@ -81,7 +89,7 @@ ffmpeg:
 - 정해진 언어와 게임. 언어가 다르면 `/initGameDevlog English`처럼 다시 실행하면 된다는 것
 - 없는 프로그램과 받는 곳: git `https://git-scm.com/`, ffmpeg `https://ffmpeg.org/`, Unity는 Unity Hub에서 게임과 같거나 더 새 버전. 대신 설치하지 않습니다.
 - 읽어 볼 시작 안내 파일
-- 다음에 할 일: `/devlog`를 실행하면 어느 시점으로 쓸지 고를 수 있다는 것
+- 다음에 할 일: `games/<게임>/gitlist.md`에서 날짜를 복사해 `/devlog 2026-01-20`처럼 요청하거나, `/devlog`만 실행해 고를 수 있다는 것
 - 옛 버전을 실제로 실행하므로, 서버나 디스코드로 무언가를 보내는 게임이면 `/devlog`를 요청할 때 알려 달라는 것
 - 한국어와 영어가 아니면: 개발일지는 그 언어로 나오지만 `post.html`의 버튼과 `[Image 1]` 표시는 영어로 나온다는 것
 

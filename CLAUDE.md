@@ -39,6 +39,7 @@ Windows, Python 3.10 이상(표준 라이브러리만 사용), ffmpeg, Unity가 
 
 ```
 python scripts/devlog.py init                  # Windows 언어, 설치된 프로그램, 게임 폴더 확인 (아무것도 만들지 않음)
+python scripts/devlog.py history               # games/<게임>/gitlist.md를 새로 씀
 python scripts/devlog.py pick 2026-01-20       # 설정, 원본 읽기, Unity 버전 고르기 확인 (아무것도 만들지 않음)
 python scripts/devlog.py build posts/글폴더     # post_html.py나 templates/post.html을 고친 뒤 (post.html을 다시 씀)
 python scripts/devlog.py check posts/글폴더     # 문제가 있으면 종료 코드 1
@@ -82,6 +83,7 @@ python scripts/devlog.py record 2026-01-20 --scenario games/첫번째게임/2026
 | `games/<게임>.md` | `<게임>`은 프로젝트 폴더 이름의 소문자. 그 게임의 시기별 내용과 자동 플레이 요령. `games/`는 통째로 git에 올리지 않음. 새로 만들 때의 틀은 `/devlog` 안내서의 `references/game-notes.md` |
 | `games/<게임>.local.md` | 따로 나눠 둔 메모. 있으면 `<게임>.md`와 함께 읽음 |
 | `games/<게임>.json` | 복사본에만 적용하는 수정(외부 전송 끄기 등) |
+| `games/<게임>/gitlist.md` | 사용자가 날짜를 복사하는 커밋 목록. `history`가 덮어쓰므로 직접 고치지 않음. 길어서 AI는 읽지 않고 `git log`로 필요한 만큼만 봄 |
 | `games/<게임>/<날짜>.cs` | 실제로 돌려 본 촬영 시나리오. 새 시나리오의 본보기 |
 | `posts/` | 만든 개발일지 (git에 올리지 않음) |
 | `work/` | 꺼낸 옛 버전 (git에 올리지 않음, 지워도 됨) |

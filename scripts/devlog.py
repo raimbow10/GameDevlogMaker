@@ -6,6 +6,7 @@
 결과물은 posts 폴더에 만듭니다.
 
   python scripts/devlog.py init                     처음 설정할 때 PC와 게임 확인
+  python scripts/devlog.py history                  games/게임이름/gitlist.md에 커밋 목록 적기
   python scripts/devlog.py pick 2026-01-20          시점 고르기
   python scripts/devlog.py git log --oneline -20    원본 기록 살펴보기 (읽기 전용)
   python scripts/devlog.py extract 1a2b3c4d         옛 버전 꺼내기
@@ -273,6 +274,25 @@ def cmd_init(cfg, a):
     print("게임 폴더" + ("" if a.paths or cfg["projects"] else " (Unity Hub의 최근 프로젝트)") + ("" if paths else "  없음"))
     for path in paths:
         print(f"  {path}  " + (" / ".join(project_problems(path, editors)) or "쓸 수 있음"))
+
+
+# ---------------------------------------------------------------- history (커밋 목록)
+
+def cmd_history(cfg, a):
+    """setting.md에 적힌 모든 게임의 커밋을 최신순으로 games/게임이름/gitlist.md에 적습니다. 이미 있으면 새로 씁니다."""
+    for project in cfg["projects"]:
+        name = Path(project).name
+        # 날짜로 시점을 찾는 --until이 커밋한 시각을 PC 시간대로 보므로 목록도 같은 시각을 적습니다.
+        log = git({"project": project}, "log", "--date=format-local:%Y-%m-%d %H:%M:%S", "--format=%cd  %h  %s",
+                  "--abbrev=8", check=False) if (Path(project) / ".git").exists() else ""
+        if not log:
+            print(f"{name}  커밋을 읽지 못했습니다")
+            continue
+        path = ROOT / "games" / name.lower() / "gitlist.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # 미리보기에서도 줄이 합쳐지지 않게 코드 칸에 넣습니다.
+        path.write_text(f"# {name} ({len(log.splitlines())})\n\n```\n{log}\n```\n", encoding="utf-8")
+        print(f"{name}  커밋 {len(log.splitlines())}개  {path.relative_to(ROOT).as_posix()}")
 
 
 # ---------------------------------------------------------------- pick / extract / clean
@@ -657,6 +677,7 @@ def main():
 
     p = sub.add_parser("init", help="처음 설정할 때 언어, 설치된 프로그램, 게임 폴더 확인 (아무것도 만들지 않음)")
     p.add_argument("paths", nargs="*", help="확인할 게임 폴더. 없으면 setting.md나 Unity Hub의 최근 프로젝트를 봅니다")
+    sub.add_parser("history", help="setting.md에 적힌 게임의 커밋 목록을 games/게임이름/gitlist.md에 적기")
     p = sub.add_parser("pick", help="날짜나 커밋으로 시점 확인")
     p.add_argument("when")
     p = sub.add_parser("git", help="원본 기록을 읽기 전용으로 보기 (log, show, diff, grep 등)")
@@ -703,7 +724,7 @@ def main():
 
     a = ap.parse_args()
     # 이미 찍은 파일만 다루는 명령은 어느 게임인지 몰라도 됩니다.
-    cfg = load_config(a.game, need_game=a.cmd not in ("init", "sheet", "gif", "photo", "build"),
+    cfg = load_config(a.game, need_game=a.cmd not in ("init", "history", "sheet", "gif", "photo", "build"),
                       need_setting=a.cmd != "init")
     if a.cmd in ("record", "sheet", "gif", "photo") and not shutil.which(cfg["ffmpeg"]):
         fail("ffmpeg를 찾지 못했습니다. 설치한 뒤 setting.md의 'ffmpeg:' 뒤에 위치를 적어 주세요. 예: D:/ffmpeg/bin/ffmpeg.exe")

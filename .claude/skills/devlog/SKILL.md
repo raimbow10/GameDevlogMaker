@@ -39,6 +39,8 @@ argument-hint: "[게임/game] [2026-01-20 | 커밋/commit | 다음 편/next]"
 python scripts/devlog.py git log -1 --until="2026-01-20 21:38:31" --format="%h %ad %s" --date=iso
 ```
 
+`games/<게임>/gitlist.md`에서 줄째로 복사해 커밋 번호가 함께 있으면(예: `2026-01-20 21:38:31  1a2b3c4d  제목`) 그 번호로 바로 진행합니다.
+
 시점이 정해지면 꺼냅니다.
 
 ```
